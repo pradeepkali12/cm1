@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Learn - Language Learning Buddy</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .learn-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .question-card {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            text-align: center;
+            margin: 30px 0;
+        }
+        .question-text {
+            font-size: 32px;
+            margin: 20px 0;
+            color: #333;
+        }
+        .expected-answer {
+            font-size: 48px;
+            font-weight: bold;
+            color: #667eea;
+            margin: 30px 0;
+        }
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 30px 0;
+        }
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        .feedback-card {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            margin: 20px 0;
+            display: none;
+        }
+        .feedback-card.show {
+            display: block;
+        }
+        .score-display {
+            font-size: 48px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        .score-good {
+            color: #28a745;
+        }
+        .score-ok {
+            color: #ffc107;
+        }
+        .score-bad {
+            color: #dc3545;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s;
+        }
+        .question-counter {
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="learn-container">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h1>📚 Learning Session</h1>
+            <button class="btn btn-danger" onclick="window.location.href='/dashboard'">
+                ← Back to Dashboard
+            </button>
+        </div>
+
+        <div class="question-counter">
+            Question <span id="current-question">1</span> of <span id="total-questions">10</span>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill" style="width: 10%;"></div>
+        </div>
+
+        <div class="question-card">
+            <h2 id="level-type">Letter Level</h2>
+            <p class="question-text" id="question-text">Loading question...</p>
+            <div class="expected-answer" id="expected-answer"></div>
+            
+            <div class="controls">
+                <button class="btn btn-primary" id="mic-btn" onclick="toggleRecording()">
+                    🎙️ Speak Now
+                </button>
+                <button class="btn btn-success" onclick="nextQuestion()">
+                    Next Question →
+                </button>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <input type="text" id="text-answer" placeholder="Or type your answer here..." 
+                       style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px;">
+                <button class="btn btn-primary" onclick="submitTextAnswer()" style="margin-top: 10px;">
+                    Submit Answer
+                </button>
+            </div>
+        </div>
+
+        <div class="feedback-card" id="feedback-card">
+            <h2>📊 Results</h2>
+            <div class="score-display" id="score-display"></div>
+            <div id="feedback-text"></div>
+            <div id="correction-text" style="margin-top: 15px;"></div>
+        </div>
+
+        <div class="feedback-card" id="assessment-complete" style="text-align: center;">
+            <h1>🎉 Assessment Complete!</h1>
+            <div class="score-display" id="final-score"></div>
+            <p id="final-feedback"></p>
+            <button class="btn btn-success" onclick="window.location.href='/dashboard'">
+                Back to Dashboard
+            </button>
+        </div>
+    </div>
+
+    <script src="/static/js/learning.js"></script>
+</body>
+</html>

@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Mode - Language Learning Buddy</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .chat-container {
+            width: 100%;
+            max-width: 800px;
+            height: 90vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header h1 {
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .back-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .back-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f5f7fa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .message.assistant .message-avatar {
+            background: #667eea;
+        }
+
+        .message.user .message-avatar {
+            background: #51cf66;
+        }
+
+        .message-content {
+            max-width: 70%;
+        }
+
+        .message-bubble {
+            padding: 12px 16px;
+            border-radius: 18px;
+            margin-bottom: 5px;
+            word-wrap: break-word;
+        }
+
+        .message.assistant .message-bubble {
+            background: white;
+            border: 1px solid #e0e0e0;
+        }
+
+        .message.user .message-bubble {
+            background: #667eea;
+            color: white;
+        }
+
+        .message-audio {
+            margin-top: 8px;
+        }
+
+        .audio-btn {
+            background: #f0f4ff;
+            border: 1px solid #667eea;
+            color: #667eea;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .audio-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .corrections {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 10px;
+            border-radius: 10px;
+            margin-top: 8px;
+            font-size: 13px;
+        }
+
+        .corrections strong {
+            color: #ff6b6b;
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .input-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-btn, .voice-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: background 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .send-btn:hover, .voice-btn:hover {
+            background: #5568d3;
+        }
+
+        .voice-btn {
+            background: #51cf66;
+        }
+
+        .voice-btn:hover {
+            background: #40c057;
+        }
+
+        .voice-btn.recording {
+            background: #ff6b6b;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 12px 16px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 18px;
+            width: fit-content;
+        }
+
+        .typing-indicator.visible {
+            display: block;
+        }
+
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: bounce 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        /* Real-time speech display */
+        .realtime-speech {
+            display: none;
+            position: fixed;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.4);
+            z-index: 1000;
+            max-width: 80%;
+            text-align: center;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        .realtime-speech.visible {
+            display: block;
+        }
+
+        .realtime-speech .label {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .realtime-speech .text {
+            font-size: 18px;
+            font-weight: bold;
+            min-height: 24px;
+        }
+
+        .realtime-speech .recording-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background: #ff6b6b;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.5;
+                transform: scale(1.2);
+            }
+        }
+
+        .welcome-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .welcome-message h2 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #5568d3;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- Header -->
+        <div class="chat-header">
+            <h1>💬 Chat Mode</h1>
+            <button class="back-btn" onclick="goBack()">← Dashboard</button>
+        </div>
+
+        <!-- Messages Area -->
+        <div class="chat-messages" id="chatMessages">
+            <div class="welcome-message">
+                <h2>🎉 Welcome to Chat Mode!</h2>
+                <p>Practice free conversation in your selected language.</p>
+                <p>The AI tutor will help you improve naturally.</p>
+            </div>
+        </div>
+
+        <!-- Typing Indicator -->
+        <div class="typing-indicator" id="typingIndicator">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <!-- Real-time Speech Display -->
+        <div class="realtime-speech" id="realtimeSpeech">
+            <div class="label">
+                <span class="recording-indicator"></span>
+                Listening...
+            </div>
+            <div class="text" id="realtimeText">Speak now...</div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input-container">
+            <div class="input-controls">
+                <input 
+                    type="text" 
+                    class="chat-input" 
+                    id="messageInput" 
+                    placeholder="Type your message..."
+                    onkeypress="handleKeyPress(event)"
+                >
+                <button class="voice-btn" id="voiceBtn" onclick="toggleVoiceRecording()">
+                    🎤 Voice
+                </button>
+                <button class="send-btn" onclick="sendMessage()">
+                    Send 📤
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isRecording = false;
+        let mediaRecorder;
+        let audioChunks = [];
+        let currentLanguage = 'english';
+        let recognition = null;
+        let isUsingWebSpeechAPI = false;
+
+        // Initialize chat on load
+        window.addEventListener('DOMContentLoaded', async () => {
+            await checkChatUnlock();
+            await startConversation();
+            initializeSpeechRecognition();
+        });
+
+        function initializeSpeechRecognition() {
+            // Check if browser supports Web Speech API
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                
+                // Configure recognition
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.maxAlternatives = 1;
+                
+                // Set language based on current language
+                const langMap = {
+                    'english': 'en-US',
+                    'hindi': 'hi-IN',
+                    'tamil': 'ta-IN'
+                };
+                recognition.lang = langMap[currentLanguage] || 'en-US';
+                
+                // Handle results (real-time transcription)
+                recognition.onresult = (event) => {
+                    let interimTranscript = '';
+                    let finalTranscript = '';
+                    
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        const transcript = event.results[i][0].transcript;
+                        if (event.results[i].isFinal) {
+                            finalTranscript += transcript;
+                        } else {
+                            interimTranscript += transcript;
+                        }
+                    }
+                    
+                    // Update real-time display
+                    const realtimeText = document.getElementById('realtimeText');
+                    if (interimTranscript) {
+                        realtimeText.textContent = interimTranscript;
+                    } else if (finalTranscript) {
+                        realtimeText.textContent = finalTranscript;
+                    }
+                };
+                
+                recognition.onerror = (event) => {
+                    console.error('Speech recognition error:', event.error);
+                    if (event.error === 'no-speech') {
+                        document.getElementById('realtimeText').textContent = 'No speech detected. Try again...';
+                    }
+                };
+                
+                recognition.onend = () => {
+                    if (isRecording) {
+                        // If recording is still active, restart recognition
+                        try {
+                            recognition.start();
+                        } catch (e) {
+                            console.log('Recognition restart failed:', e);
+                        }
+                    }
+                };
+                
+                isUsingWebSpeechAPI = true;
+                console.log('✅ Web Speech API initialized for real-time transcription');
+            } else {
+                console.log('ℹ️ Web Speech API not supported, using MediaRecorder fallback');
+                isUsingWebSpeechAPI = false;
+            }
+        }
+
+        async function checkChatUnlock() {
+            try {
+                const response = await fetch('/chat/check-unlock');
+                const data = await response.json();
+
+                if (!data.unlocked) {
+                    alert('Chat mode is not unlocked yet. Complete all learning levels first!');
+                    window.location.href = '/dashboard';
+                }
+            } catch (error) {
+                console.error('Error checking chat unlock:', error);
+            }
+        }
+
+        async function startConversation() {
+            try {
+                const response = await fetch('/chat/start-conversation', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentLanguage = data.language;
+                    addMessage('assistant', data.message, data.audio_url);
+                }
+            } catch (error) {
+                console.error('Error starting conversation:', error);
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            // Add user message to UI
+            addMessage('user', message);
+            input.value = '';
+
+            // Show typing indicator
+            showTyping();
+
+            try {
+                const response = await fetch('/chat/send-message', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message, language: currentLanguage })
+                });
+
+                const data = await response.json();
+                hideTyping();
+
+                if (data.success) {
+                    addMessage('assistant', data.response, data.audio_url, data.corrections);
+                } else {
+                    addMessage('assistant', 'Sorry, I had trouble understanding. Please try again.');
+                }
+            } catch (error) {
+                hideTyping();
+                console.error('Error sending message:', error);
+                addMessage('assistant', 'Sorry, something went wrong. Please try again.');
+            }
+        }
+
+        async function toggleVoiceRecording() {
+            const voiceBtn = document.getElementById('voiceBtn');
+            const realtimeSpeech = document.getElementById('realtimeSpeech');
+            const realtimeText = document.getElementById('realtimeText');
+
+            if (!isRecording) {
+                // Start recording
+                isRecording = true;
+                voiceBtn.classList.add('recording');
+                voiceBtn.textContent = '⏹️ Stop';
+                
+                // Show real-time speech display
+                realtimeSpeech.classList.add('visible');
+                realtimeText.textContent = 'Listening...';
+                
+                if (isUsingWebSpeechAPI && recognition) {
+                    // Use Web Speech API for real-time transcription
+                    try {
+                        // Update language
+                        const langMap = {
+                            'english': 'en-US',
+                            'hindi': 'hi-IN',
+                            'tamil': 'ta-IN'
+                        };
+                        recognition.lang = langMap[currentLanguage] || 'en-US';
+                        
+                        recognition.start();
+                        console.log('🎤 Real-time speech recognition started');
+                    } catch (error) {
+                        console.error('Error starting speech recognition:', error);
+                        alert('Could not start speech recognition. Please check permissions.');
+                        isRecording = false;
+                        voiceBtn.classList.remove('recording');
+                        voiceBtn.textContent = '🎤 Voice';
+                        realtimeSpeech.classList.remove('visible');
+                    }
+                } else {
+                    // Fallback to MediaRecorder
+                    try {
+                        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                        mediaRecorder = new MediaRecorder(stream);
+                        audioChunks = [];
+
+                        mediaRecorder.ondataavailable = (event) => {
+                            audioChunks.push(event.data);
+                        };
+
+                        mediaRecorder.onstop = async () => {
+                            const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                            await sendVoiceMessage(audioBlob);
+                            stream.getTracks().forEach(track => track.stop());
+                        };
+
+                        mediaRecorder.start();
+                        realtimeText.textContent = 'Recording... (stop to transcribe)';
+                    } catch (error) {
+                        console.error('Error accessing microphone:', error);
+                        alert('Could not access microphone. Please check permissions.');
+                        isRecording = false;
+                        voiceBtn.classList.remove('recording');
+                        voiceBtn.textContent = '🎤 Voice';
+                        realtimeSpeech.classList.remove('visible');
+                    }
+                }
+            } else {
+                // Stop recording
+                isRecording = false;
+                voiceBtn.classList.remove('recording');
+                voiceBtn.textContent = '🎤 Voice';
+                
+                if (isUsingWebSpeechAPI && recognition) {
+                    // Stop Web Speech API and send the final transcript
+                    recognition.stop();
+                    
+                    // Get the final transcribed text
+                    const finalText = realtimeText.textContent;
+                    
+                    // Hide real-time display after a moment
+                    setTimeout(() => {
+                        realtimeSpeech.classList.remove('visible');
+                    }, 500);
+                    
+                    // Send the transcribed text as a message
+                    if (finalText && finalText !== 'Listening...' && finalText !== 'Speak now...') {
+                        addMessage('user', finalText);
+                        
+                        // Show typing indicator
+                        showTyping();
+                        
+                        // Send to AI for response
+                        try {
+                            const response = await fetch('/chat/send-message', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ message: finalText, language: currentLanguage })
+                            });
+
+                            const data = await response.json();
+                            hideTyping();
+
+                            if (data.success) {
+                                addMessage('assistant', data.response, data.audio_url, data.corrections);
+                            } else {
+                                addMessage('assistant', 'Sorry, I had trouble understanding. Please try again.');
+                            }
+                        } catch (error) {
+                            hideTyping();
+                            console.error('Error sending message:', error);
+                            addMessage('assistant', 'Sorry, something went wrong. Please try again.');
+                        }
+                    } else {
+                        realtimeSpeech.classList.remove('visible');
+                        addMessage('assistant', 'I didn\'t catch that. Please try speaking again.');
+                    }
+                } else {
+                    // Stop MediaRecorder (will trigger onstop callback)
+                    if (mediaRecorder && mediaRecorder.state === 'recording') {
+                        mediaRecorder.stop();
+                    }
+                    
+                    setTimeout(() => {
+                        realtimeSpeech.classList.remove('visible');
+                    }, 500);
+                }
+            }
+        }
+
+        async function sendVoiceMessage(audioBlob) {
+            showTyping();
+
+            try {
+                const formData = new FormData();
+                formData.append('audio', audioBlob, 'recording.webm');
+                formData.append('language', currentLanguage);
+
+                const response = await fetch('/chat/send-voice', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                hideTyping();
+
+                if (data.success) {
+                    addMessage('user', data.transcribed_text);
+                    addMessage('assistant', data.response, data.audio_url, data.corrections);
+                } else {
+                    addMessage('assistant', 'Sorry, I couldn\'t understand the audio. Please try again.');
+                }
+            } catch (error) {
+                hideTyping();
+                console.error('Error sending voice message:', error);
+                addMessage('assistant', 'Sorry, something went wrong. Please try again.');
+            }
+        }
+
+        function addMessage(role, text, audioUrl = null, corrections = null) {
+            const messagesDiv = document.getElementById('chatMessages');
+            
+            // Remove welcome message if exists
+            const welcome = messagesDiv.querySelector('.welcome-message');
+            if (welcome) welcome.remove();
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = role === 'user' ? '👤' : '🤖';
+
+            const content = document.createElement('div');
+            content.className = 'message-content';
+
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            bubble.textContent = text;
+            content.appendChild(bubble);
+
+            // Add audio button if available
+            if (audioUrl) {
+                const audioDiv = document.createElement('div');
+                audioDiv.className = 'message-audio';
+                const audioBtn = document.createElement('button');
+                audioBtn.className = 'audio-btn';
+                audioBtn.innerHTML = '🔊 Listen';
+                audioBtn.onclick = () => playAudio(audioUrl);
+                audioDiv.appendChild(audioBtn);
+                content.appendChild(audioDiv);
+            }
+
+            // Add corrections if available
+            if (corrections && corrections.length > 0) {
+                const correctionsDiv = document.createElement('div');
+                correctionsDiv.className = 'corrections';
+                correctionsDiv.innerHTML = '<strong>💡 Suggestions:</strong><br>' + corrections.join('<br>');
+                content.appendChild(correctionsDiv);
+            }
+
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(content);
+            messagesDiv.appendChild(messageDiv);
+
+            // Scroll to bottom
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function playAudio(url) {
+            const audio = new Audio(url);
+            audio.play();
+        }
+
+        function showTyping() {
+            document.getElementById('typingIndicator').classList.add('visible');
+        }
+
+        function hideTyping() {
+            document.getElementById('typingIndicator').classList.remove('visible');
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function goBack() {
+            window.location.href = '/dashboard';
+        }
+    </script>
+</body>
+</html>
