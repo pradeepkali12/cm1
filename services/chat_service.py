@@ -1,10 +1,12 @@
 """
-Chat Service - Conversational AI tutor for free-form practice
+Chat Service - Conversational AI tutor for free-form practice with NLP
 Unlocked after completing all learning levels
+Enhanced with sentiment analysis, intent detection, and contextual understanding
 """
 
 import google.generativeai as genai
 from config import GEMINI_API_KEY
+from services.nlp_service import analyze_sentiment, detect_intent, check_grammar
 
 # Configure Gemini
 genai.configure(api_key=GEMINI_API_KEY)
@@ -39,24 +41,62 @@ CHAT_SYSTEM_PROMPTS = {
     நீங்கள் ஒரு நட்பான தமிழ் ஆசிரியர். இயற்கையான உரையாடலில் ஈடுபடுங்கள்."""
 }
 
-def generate_chat_response(user_message, language='english', conversation_history=None):
+def generate_chat_response(user_message, language='english', conversation_history=None, enable_nlp=True):
     """
-    Generate conversational response in the target language
+    Generate conversational response in the target language with NLP enhancements
     
     Args:
         user_message: User's message
         language: Target language (english, hindi, tamil)
         conversation_history: List of previous messages (optional)
+        enable_nlp: Enable NLP analysis (default: True)
     
     Returns:
-        dict with 'response', 'corrections', 'suggestions'
+        dict with 'response', 'corrections', 'suggestions', 'nlp_insights'
     """
     try:
+        # NLP Analysis of user's message
+        nlp_insights = {}
+        if enable_nlp:
+            # Analyze sentiment
+            sentiment_result = analyze_sentiment(user_message)
+            if sentiment_result['success']:
+                nlp_insights['sentiment'] = sentiment_result['sentiment']
+            
+            # Detect intent
+            intent_result = detect_intent(user_message)
+            if intent_result['success']:
+                nlp_insights['intent'] = intent_result['intent']
+            
+            # Check grammar
+            grammar_result = check_grammar(user_message, language)
+            if grammar_result['success']:
+                nlp_insights['grammar'] = grammar_result['grammar_check']
+        
         # Get system prompt for language
         system_prompt = CHAT_SYSTEM_PROMPTS.get(language.lower(), CHAT_SYSTEM_PROMPTS['english'])
         
-        # Build conversation context
+        # Build conversation context with NLP insights
         context = f"{system_prompt}\n\n"
+        
+        # Add NLP context to help AI respond better
+        if nlp_insights:
+            sentiment_info = nlp_insights.get('sentiment', {})
+            intent_info = nlp_insights.get('intent', {})
+            
+            if sentiment_info:
+                sentiment = sentiment_info.get('sentiment', 'neutral')
+                emotion = sentiment_info.get('emotions', [])
+                context += f"[User's sentiment: {sentiment}"
+                if emotion:
+                    context += f", emotions detected: {emotion[0]['emotion'] if emotion else 'none'}"
+                context += "]\n"
+            
+            if intent_info:
+                primary_intent = intent_info.get('primary_intent', 'unknown')
+                context += f"[User's intent: {primary_intent}]\n"
+            
+            context += "\n"
         
         if conversation_history:
             for msg in conversation_history[-5:]:  # Last 5 messages for context
@@ -64,7 +104,13 @@ def generate_chat_response(user_message, language='english', conversation_histor
                 content = msg.get('content', '')
                 context += f"{role}: {content}\n"
         
-        context += f"user: {user_message}\n\nProvide a natural response, and if there are any grammar mistakes or better alternatives, include them as well."
+        context += f"user: {user_message}\n\n"
+        
+        # Add instruction based on NLP insights
+        if nlp_insights.get('grammar', {}).get('errors'):
+            context += "Note: The user made some grammar errors. Gently correct them in your response.\n"
+        
+        context += "Provide a natural, contextually appropriate response that helps the learner improve."
         
         # Create model
         model = genai.GenerativeModel('gemini-2.0-flash-exp')
@@ -80,7 +126,12 @@ def generate_chat_response(user_message, language='english', conversation_histor
         suggestions = []
         main_response = response_text
         
-        # Simple parsing - look for common patterns
+        # Extract grammar corrections from NLP
+        if nlp_insights.get('grammar', {}).get('errors'):
+            for error in nlp_insights['grammar']['errors']:
+                corrections.append(f"{error.get('original', '')} → {error.get('correction', '')} ({error.get('explanation', '')})")
+        
+        # Simple parsing - look for common patterns in AI response
         if "Correction:" in response_text or "Better:" in response_text:
             lines = response_text.split('\n')
             main_lines = []
@@ -100,7 +151,8 @@ def generate_chat_response(user_message, language='english', conversation_histor
             "response": main_response,
             "corrections": corrections,
             "suggestions": suggestions,
-            "language": language
+            "language": language,
+            "nlp_insights": nlp_insights
         }
         
     except Exception as e:
@@ -147,3 +199,56 @@ def generate_chat_starter(language='english'):
     
     import random
     return random.choice(starters.get(language.lower(), starters['english']))
+
+def analyze_conversation_quality(conversation_history, language='english'):
+    """
+    Analyze the quality of a conversation for learning insights
+    
+    Args:
+        conversation_history: List of conversation messages
+        language: Language of conversation
+    
+    Returns:
+        dict with conversation analysis
+    """
+    try:
+        # Extract user messages only
+        user_messages = [msg['content'] for msg in conversation_history if msg.get('role') == 'user']
+        
+        if not user_messages:
+            return {
+                "success": False,
+                "error": "No user messages to analyze"
+            }
+        
+        # Combine messages for analysis
+        combined_text = " ".join(user_messages)
+        
+        # Analyze with NLP
+        from services.nlp_service import analyze_text, detect_level
+        
+        text_analysis = analyze_text(combined_text, language)
+        level_assessment = detect_level(combined_text, language)
+        
+        # Calculate conversation metrics
+        metrics = {
+            "total_messages": len(user_messages),
+            "total_words": sum(len(msg.split()) for msg in user_messages),
+            "avg_message_length": sum(len(msg.split()) for msg in user_messages) / len(user_messages),
+            "vocabulary_diversity": len(set(combined_text.lower().split())) / len(combined_text.split()) if combined_text else 0
+        }
+        
+        return {
+            "success": True,
+            "conversation_metrics": metrics,
+            "text_analysis": text_analysis.get('analysis', {}),
+            "proficiency_assessment": level_assessment.get('level_assessment', {}),
+            "overall_quality": "Good" if metrics["vocabulary_diversity"] > 0.6 else "Needs Improvement"
+        }
+        
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e)
+        }
+

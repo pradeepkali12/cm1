@@ -11,6 +11,19 @@ A conversational AI language tutor MVP for real-time speech and text interaction
 - 📊 **Instant Feedback** - Learn from your mistakes with detailed explanations
 - 🎯 **Dual TTS Options** - Free Google TTS or premium Murf.ai voices
 
+### 🧠 Advanced NLP Features
+- 📝 **Comprehensive Text Analysis** - Grammar, vocabulary, sentiment, and readability analysis
+- 🎓 **Proficiency Level Detection** - Automatic CEFR level assessment (A1-C2)
+- 📚 **Vocabulary Extraction** - Intelligent word and phrase identification with definitions
+- 💡 **Sentiment Analysis** - Understand emotional tone and context
+- 🎯 **Intent Detection** - Recognize user's purpose and entities in messages
+- ✍️ **Writing Coach** - Detailed feedback on grammar, style, and improvements
+- 🔄 **Text Comparison** - Compare student answers with reference texts
+- 📈 **Progress Tracking** - Monitor language learning improvement over time
+- 🎲 **Personalized Exercises** - Auto-generated practice based on your level
+- 🗣️ **Conversation Analysis** - Quality assessment of chat interactions
+- 🎯 **Personalized Learning Plans** - Custom study recommendations based on NLP insights
+
 ## 🛠️ Tech Stack
 | Component | Technology |
 |-----------|-----------|
@@ -18,7 +31,10 @@ A conversational AI language tutor MVP for real-time speech and text interaction
 | Backend | Flask (Python) |
 | Speech Recognition | Groq Whisper-Large-v3-Turbo |
 | Language Model | Google Gemini 2.0 Flash |
-| Text-to-Speech | Murf.ai API |
+| Text-to-Speech | gTTS (Free) / Murf.ai (Premium) |
+| NLP Libraries | spaCy, NLTK, TextBlob, LangDetect |
+| Database | SQLite |
+| AI/ML | Google Generative AI (Gemini) |
 
 ## 📋 Prerequisites
 - Python 3.8 or higher
@@ -80,40 +96,82 @@ Navigate to: `http://localhost:5000`
 /app
  ├── app.py                      # Flask application entry point
  ├── config.py                   # Configuration & environment variables
+ ├── database.py                 # Database operations and schema
+ ├── learning_content.py         # Learning content management
  ├── requirements.txt            # Python dependencies
  ├── .env                        # API keys (not in version control)
  ├── .env.example               # Environment template
+ ├── .gitignore                 # Git ignore rules
  ├── README.md                  # This file
+ ├── language_learning.db       # SQLite database
  │
  ├── routes/                    # API endpoints
  │   ├── speech_routes.py       # Speech input handling
- │   ├── text_routes.py         # Text input handling
- │   └── ai_routes.py           # AI response generation
+ │   ├── text_routes.py         # Text input & NLP processing
+ │   ├── ai_routes.py           # AI response generation
+ │   ├── auth_routes.py         # Authentication routes
+ │   ├── learning_routes.py     # Learning progression routes
+ │   ├── chat_routes.py         # Chat interface routes
+ │   └── nlp_routes.py          # Advanced NLP features
  │
- ├── services/                  # External API integrations
+ ├── services/                  # External API integrations & core services
  │   ├── whisper_service.py     # Groq Whisper API
  │   ├── gemini_service.py      # Google Gemini API
- │   └── tts_service.py         # Murf.ai TTS API
+ │   ├── tts_service.py         # Text-to-Speech service
+ │   ├── chat_service.py        # Conversational AI with NLP
+ │   └── nlp_service.py         # Comprehensive NLP analysis
  │
  ├── static/                    # Frontend assets
  │   ├── css/
  │   │   └── style.css         # Styling
  │   ├── js/
- │   │   └── app.js            # Frontend logic
+ │   │   ├── app.js            # Frontend logic
+ │   │   └── learning.js       # Learning interface
  │   └── audio/                # Generated audio files
  │
  └── templates/                # HTML templates
-     └── index.html            # Main chat interface
+     ├── index.html            # Landing page
+     ├── dashboard.html        # User dashboard
+     ├── learn.html            # Learning interface
+     └── chat.html             # Chat interface
 ```
 
 ## 🎯 API Endpoints
 
+### Core Endpoints
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/` | GET | Main chat interface |
 | `/speech-input` | POST | Upload audio, get transcription |
 | `/text-input` | POST | Send text message |
 | `/generate-response` | POST | Get AI feedback and response |
+
+### NLP Endpoints
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/nlp/full-analysis` | POST | Complete NLP analysis with all metrics |
+| `/nlp/quick-check` | POST | Fast grammar check for real-time feedback |
+| `/nlp/vocabulary-builder` | POST | Extract vocabulary and create learning cards |
+| `/nlp/proficiency-test` | POST | Comprehensive CEFR level assessment |
+| `/nlp/writing-coach` | POST | Detailed writing feedback and improvements |
+| `/nlp/conversation-analysis` | POST | Analyze chat conversation quality |
+| `/nlp/personalized-learning-plan` | POST | Generate custom study plan |
+| `/nlp/save-analysis` | POST | Save analysis results for progress tracking |
+| `/nlp/progress-tracking` | GET | Retrieve learning progress over time |
+
+### Text Processing Endpoints
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/analyze-text` | POST | Comprehensive text analysis |
+| `/check-grammar` | POST | Advanced grammar checking |
+| `/extract-vocabulary` | POST | Vocabulary extraction with definitions |
+| `/detect-level` | POST | Language proficiency detection |
+| `/analyze-sentiment` | POST | Sentiment and emotion analysis |
+| `/generate-exercises` | POST | Generate personalized exercises |
+| `/compare-texts` | POST | Compare student and reference texts |
+| `/detect-intent` | POST | Intent detection and entity extraction |
+| `/personalized-feedback` | POST | Context-aware feedback generation |
+| `/process-text-complete` | POST | Combined AI + NLP processing |
 
 ## 💡 Usage Guide
 
@@ -127,6 +185,65 @@ Navigate to: `http://localhost:5000`
 2. Speak your message
 3. Click ⏹️ to stop recording
 4. Get transcription, corrections, and audio response
+
+### NLP Features Usage
+
+#### Quick Grammar Check
+```bash
+POST /nlp/quick-check
+{
+  "text": "I am go to school yesterday",
+  "language": "english"
+}
+```
+
+#### Comprehensive Text Analysis
+```bash
+POST /nlp/full-analysis
+{
+  "text": "Your text here",
+  "language": "english"
+}
+```
+
+#### Vocabulary Builder
+```bash
+POST /nlp/vocabulary-builder
+{
+  "text": "Text with vocabulary to learn",
+  "language": "english",
+  "user_level": "beginner"
+}
+```
+
+#### Proficiency Assessment
+```bash
+POST /nlp/proficiency-test
+{
+  "texts": ["Sample text 1", "Sample text 2", "Sample text 3"],
+  "language": "english"
+}
+```
+
+#### Writing Coach
+```bash
+POST /nlp/writing-coach
+{
+  "text": "Your essay or writing",
+  "language": "english",
+  "goal": "essay"
+}
+```
+
+#### Personalized Learning Plan
+```bash
+POST /nlp/personalized-learning-plan
+{
+  "sample_texts": ["Text sample 1", "Text sample 2"],
+  "language": "english",
+  "goals": ["improve grammar", "expand vocabulary"]
+}
+```
 
 ## 🔧 Configuration
 

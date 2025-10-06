@@ -5,6 +5,7 @@ from routes.ai_routes import ai_bp
 from routes.auth_routes import auth_bp
 from routes.learning_routes import learning_bp
 from routes.chat_routes import chat_bp
+from routes.nlp_routes import nlp_bp
 import os
 
 app = Flask(__name__)
@@ -19,6 +20,7 @@ app.register_blueprint(ai_bp)
 app.register_blueprint(auth_bp, url_prefix='/auth')
 app.register_blueprint(learning_bp, url_prefix='/learning')
 app.register_blueprint(chat_bp, url_prefix='/chat')
+app.register_blueprint(nlp_bp, url_prefix='/nlp')  # New NLP routes
 
 @app.route('/')
 def index():

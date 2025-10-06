@@ -4,6 +4,10 @@ from datetime import datetime
 
 DATABASE = 'language_learning.db'
 
+def get_db_connection():
+    """Get database connection (alias for compatibility)"""
+    return get_db()
+
 def get_db():
     """Get database connection"""
     conn = sqlite3.connect(DATABASE)
@@ -87,6 +91,77 @@ def init_db():
             timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users (id),
             FOREIGN KEY (question_id) REFERENCES questions (id)
+        )
+    ''')
+    
+    # NLP Analysis table - Store comprehensive text analysis
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS nlp_analysis (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id TEXT NOT NULL,
+            text TEXT NOT NULL,
+            language TEXT NOT NULL,
+            analysis_type TEXT DEFAULT 'general',
+            analysis_data TEXT,
+            timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    
+    # User Vocabulary table - Track learned vocabulary
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS user_vocabulary (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id TEXT NOT NULL,
+            word TEXT NOT NULL,
+            language TEXT NOT NULL,
+            definition TEXT,
+            part_of_speech TEXT,
+            difficulty_level TEXT,
+            learned_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            practice_count INTEGER DEFAULT 0,
+            mastery_level INTEGER DEFAULT 0,
+            last_practiced TIMESTAMP
+        )
+    ''')
+    
+    # Learning Analytics table - Track detailed learning patterns
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS learning_analytics (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id TEXT NOT NULL,
+            language TEXT NOT NULL,
+            metric_type TEXT NOT NULL,
+            metric_value REAL,
+            metadata TEXT,
+            timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    
+    # Grammar Patterns table - Track recurring grammar errors
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS grammar_patterns (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id TEXT NOT NULL,
+            language TEXT NOT NULL,
+            error_type TEXT NOT NULL,
+            error_count INTEGER DEFAULT 1,
+            example_text TEXT,
+            correction_attempts INTEGER DEFAULT 0,
+            last_occurrence TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+    
+    # Personalized Recommendations table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS recommendations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id TEXT NOT NULL,
+            language TEXT NOT NULL,
+            recommendation_type TEXT NOT NULL,
+            recommendation_text TEXT NOT NULL,
+            priority TEXT DEFAULT 'medium',
+            completed INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     ''')
     
